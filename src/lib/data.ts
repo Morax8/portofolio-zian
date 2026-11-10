@@ -28,7 +28,8 @@ export interface TechCard {
 export type ExperienceCategory =
   | "LEADERSHIP"
   | "DEVELOPMENT"
-  | "LAB & SECURITY";
+  | "LAB & SECURITY"
+  | "TEACHING";
 
 export interface ExperienceItem {
   id: string;
@@ -116,7 +117,7 @@ export const NAV_LINKS: NavLink[] = [
 ];
 
 export const STATS: Stat[] = [
-  { label: "Roles held", value: "9" },
+  { label: "Roles held", value: "10" },
   { label: "Projects shipped", value: "9" },
   { label: "Organizations", value: "6" },
   { label: "Building since", value: "2023" },
@@ -211,6 +212,25 @@ export const EXPERIENCES: ExperienceItem[] = [
       "Handled administration, workflow management, and facility procurement.",
     ],
     impact: "Completed a clean handover (sertijab) to a successor.",
+  },
+  {
+    id: "lab-teaching-assistant",
+    role: "Teaching Assistant — Basic Web Programming",
+    org: "Informatics Laboratory UMN",
+    period: "Aug 2026 – Dec 2026",
+    current: true,
+    categories: ["TEACHING"],
+    tags: ["HTML", "CSS", "JavaScript", "React", "Teaching", "Mentoring"],
+    summary:
+      "Leading lab sessions and mentoring students in front-end web fundamentals.",
+    desc: "Lead weekly lab sessions for Basic Web Programming, guiding students through building projects with HTML, CSS, JavaScript, and React. Responsible for presenting course material, grading assignments, and providing individual consultation to help students troubleshoot issues and strengthen their understanding of front-end development fundamentals.",
+    highlights: [
+      "Deliver weekly presentations explaining core concepts and best practices in front-end development.",
+      "Grade assignments with detailed, constructive feedback to support student growth.",
+      "Provide one-on-one technical guidance to help students debug and improve their code.",
+    ],
+    impact:
+      "Mentoring the next cohort of Informatics students through their first web development course.",
   },
   {
     id: "inforta-coord",

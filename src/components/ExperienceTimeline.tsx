@@ -20,12 +20,19 @@ import { Tag } from "./ui/Tag";
 import { cn } from "@/lib/utils";
 
 type Filter = "ALL" | ExperienceCategory;
-const FILTERS: Filter[] = ["ALL", "LEADERSHIP", "DEVELOPMENT", "LAB & SECURITY"];
+const FILTERS: Filter[] = [
+  "ALL",
+  "LEADERSHIP",
+  "DEVELOPMENT",
+  "LAB & SECURITY",
+  "TEACHING",
+];
 const FILTER_LABELS: Record<Filter, string> = {
   ALL: "All",
   LEADERSHIP: "Leadership",
   DEVELOPMENT: "Development",
   "LAB & SECURITY": "Lab & security",
+  TEACHING: "Teaching",
 };
 
 const EASE = [0.22, 1, 0.36, 1] as const;
