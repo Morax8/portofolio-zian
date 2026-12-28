@@ -1,17 +1,16 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
-import { ArrowUpRight, ExternalLink, X } from "lucide-react";
+import { ExternalLink, X } from "lucide-react";
 import type { Project } from "@/lib/data";
 import { GithubIcon } from "../ui/BrandIcons";
-import { Tag } from "../ui/Tag";
 import { ProjectShowcase } from "./ProjectShowcase";
 
-/**
- * Lightbox detail view. Rendered inside the parent's <AnimatePresence>, so
- * mount/unmount transitions are handled there.
- */
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])';
+
 export function ProjectModal({
   project,
   order,
@@ -21,126 +20,147 @@ export function ProjectModal({
   order: number;
   onClose: () => void;
 }) {
-  // Escape to close + scroll lock while open.
+  const panelRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const panel = panelRef.current;
+
+    const focusables = panel?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR);
+    focusables?.[0]?.focus();
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (e.key !== "Tab" || !panel) return;
+
+      const list = Array.from(
+        panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+      );
+      if (list.length === 0) return;
+
+      const first = list[0];
+      const last = list[list.length - 1];
+
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
+
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
+      previouslyFocused?.focus();
     };
   }, [onClose]);
 
   const hasLinks = Boolean(project.liveUrl || project.repoUrl);
 
-  return (
+  const modalContent = (
     <motion.div
-      className="fixed inset-0 z-100 flex items-center justify-center p-4 sm:p-8"
+      className="fixed inset-0 z-100 flex items-center justify-center p-4 sm:p-6 md:p-8"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
       role="dialog"
       aria-modal="true"
-      aria-label={`${project.title} — details`}
+      aria-label={`${project.title} details`}
     >
-      {/* backdrop — click outside to close */}
       <div
-        className="fixed inset-0 bg-black/80 backdrop-blur-md"
+        className="fixed inset-0 bg-black/80 backdrop-blur-sm"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* panel */}
       <motion.div
-        initial={{ opacity: 0, y: 24, scale: 0.97 }}
+        ref={panelRef}
+        data-lenis-prevent
+        initial={{ opacity: 0, y: 18, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 16, scale: 0.98 }}
-        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-        className="relative flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-rule-strong bg-carbon shadow-2xl shadow-black/70"
+        exit={{ opacity: 0, y: 12, scale: 0.98 }}
+        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+        className="relative z-10 max-h-[90vh] w-full max-w-4xl overflow-y-auto overscroll-contain rounded-2xl border border-rule-dark-strong bg-obsidian text-ink-light shadow-2xl"
       >
-        {/* header */}
-        <div className="flex shrink-0 items-center justify-between border-b border-rule px-5 py-4 sm:px-7">
-          <div className="flex items-baseline gap-3 font-mono text-[11px] tracking-tactical uppercase">
-            <span className="text-crimson">
+        <div className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-rule-dark bg-obsidian/95 px-6 py-4 backdrop-blur-md">
+          <div className="flex items-center gap-3">
+            <span className="rounded-full bg-crimson/20 px-2.5 py-0.5 text-xs font-semibold text-crimson-bright">
               {String(order).padStart(2, "0")}
             </span>
-            {project.featured && (
-              <span className="hidden text-metal-dim sm:inline">Featured</span>
-            )}
+            <span className="text-sm font-medium text-ink-light-muted">
+              {project.year}
+            </span>
           </div>
+
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-white/10 text-metal-grey transition-colors hover:border-crimson/50 hover:text-crimson"
+            aria-label="Close project details"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-rule-dark text-ink-light-muted transition-colors hover:border-rule-dark-strong hover:text-ink-light"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6 sm:px-7">
-          {/* screenshot / preview area */}
-          <ProjectShowcase key={project.id} project={project} order={order} />
+        <div className="p-6 sm:p-8">
+          <ProjectShowcase project={project} />
 
-          {/* title + metadata */}
-          <h3 className="mt-6 font-display text-2xl font-bold leading-tight text-bright sm:text-3xl">
-            {project.title}
-          </h3>
-          <p className="mt-3 text-sm leading-relaxed text-metal-grey">
-            {project.desc}
-          </p>
+          <div className={project.screenshots?.length ? "mt-7" : undefined}>
+            <h3 className="font-heading text-2xl leading-tight font-bold text-ink-light sm:text-3xl">
+              {project.title}
+            </h3>
 
-          {/* stack */}
-          <div className="mt-8">
-            <h4 className="font-mono text-[11px] tracking-tactical text-metal-dim uppercase">
-              Stack
-            </h4>
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {project.tags.map((t) => (
-                <Tag key={t} variant="crimson">
-                  {t}
-                </Tag>
-              ))}
-            </div>
+            <p className="mt-3 max-w-prose text-base leading-relaxed text-ink-light-muted">
+              {project.desc}
+            </p>
+            {project.evidence && (
+              <p className="mt-3 font-medium text-ink-light">{project.evidence}</p>
+            )}
+
+            <p className="mt-5 text-sm text-ink-light">
+              {project.tags.join(" · ")}
+            </p>
+
+            {hasLinks && (
+              <div className="mt-7 flex flex-wrap items-center gap-3 border-t border-rule-dark pt-6">
+                {project.liveUrl && (
+                  <a
+                    href={project.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full bg-crimson-light px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-crimson-hover"
+                  >
+                    <span>Open live site</span>
+                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                )}
+                {project.repoUrl && (
+                  <a
+                    href={project.repoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full border border-rule-dark-strong bg-obsidian-surface px-5 py-2.5 text-sm font-semibold text-ink-light transition-colors hover:border-ink-light hover:bg-obsidian-elevated"
+                  >
+                    <GithubIcon className="h-4 w-4" aria-hidden="true" />
+                    <span>View repository</span>
+                  </a>
+                )}
+              </div>
+            )}
           </div>
-        </div>
-
-        {/* footer actions */}
-        <div className="flex shrink-0 flex-col gap-3 border-t border-white/10 px-5 py-4 sm:flex-row sm:px-7">
-          {project.liveUrl && (
-            <a
-              href={project.liveUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-crimson px-4 py-2.5 text-sm font-semibold text-white transition-all hover:bg-crimson-red"
-            >
-              <ExternalLink className="h-4 w-4" />
-              Live Demo
-              <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </a>
-          )}
-          {project.repoUrl && (
-            <a
-              href={project.repoUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-md border border-white/15 px-4 py-2.5 text-sm font-semibold text-bright transition-colors hover:border-crimson/50 hover:bg-white/3"
-            >
-              <GithubIcon className="h-4 w-4" />
-              GitHub Repository
-            </a>
-          )}
-          {!hasLinks && (
-                      <p className="flex-1 py-2.5 text-center text-xs text-metal-dim">
-                        Internal or coursework build — no public link.
-                      </p>
-                    )}
         </div>
       </motion.div>
     </motion.div>
   );
+
+  if (typeof document === "undefined") return null;
+  return createPortal(modalContent, document.body);
 }

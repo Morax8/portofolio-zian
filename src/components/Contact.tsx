@@ -1,13 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { AnimatePresence, motion, type Variants } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { Check, Copy, Mail, MapPin, Send } from "lucide-react";
 import { PROFILE, SOCIALS } from "@/lib/data";
 import { GithubIcon, LinkedinIcon } from "./ui/BrandIcons";
-import { Section } from "./ui/Section";
-import { SectionHeader } from "./ui/SectionHeader";
-import { cn } from "@/lib/utils";
 
 const SOCIAL_ICON = {
   github: GithubIcon,
@@ -15,29 +12,18 @@ const SOCIAL_ICON = {
   mail: Mail,
 } as const;
 
-const EASE = [0.22, 1, 0.36, 1] as const;
-
-const container: Variants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.1, delayChildren: 0.05 } },
-};
-
-const rise: Variants = {
-  hidden: { opacity: 0, y: 22 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE } },
-};
-
-type SubmitState = "idle" | "sending" | "sent";
+type SubmitState = "idle" | "sending" | "sent" | "error";
 
 export function Contact() {
   const [form, setForm] = useState({ name: "", email: "", message: "" });
   const [status, setStatus] = useState<SubmitState>("idle");
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const fireToast = (msg: string) => {
     setToast(msg);
-    window.setTimeout(() => setToast(null), 2200);
+    window.setTimeout(() => setToast(null), 2600);
   };
 
   const handleCopy = async () => {
@@ -47,15 +33,15 @@ export function Contact() {
       fireToast("Email copied to clipboard");
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      fireToast("Copy failed — please select manually");
+      fireToast("Copy failed, please select manually");
     }
   };
 
   const mailtoFallback = () => {
-    fireToast("Opening your mail client…");
-    const subject = encodeURIComponent(`Portfolio contact — ${form.name}`);
+    fireToast("Opening your mail client...");
+    const subject = encodeURIComponent(`Portfolio contact: ${form.name}`);
     const body = encodeURIComponent(
-      `${form.message}\n\n— ${form.name} (${form.email})`,
+      `${form.message}\n\n${form.name} (${form.email})`,
     );
     window.location.href = `mailto:${PROFILE.email}?subject=${subject}&body=${body}`;
     setStatus("idle");
@@ -64,7 +50,9 @@ export function Contact() {
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (status === "sending") return;
+    setErrorMsg(null);
     setStatus("sending");
+
     try {
       const res = await fetch("/api/contact", {
         method: "POST",
@@ -75,261 +63,241 @@ export function Contact() {
 
       if (res.ok) {
         setStatus("sent");
-        fireToast("Message sent — talk soon");
+        fireToast("Message sent, talk soon");
         window.setTimeout(() => {
           setStatus("idle");
           setForm({ name: "", email: "", message: "" });
-        }, 2000);
+        }, 2400);
         return;
       }
-      // Server/config problem → hand off to the user's mail client.
+
       if (res.status >= 500 || res.status === 503) {
         mailtoFallback();
         return;
       }
-      // Validation error → surface it and let the user fix the input.
-      setStatus("idle");
-      fireToast(data.error ?? "Couldn't send — please try again");
+
+      const msg = data.error ?? "Could not send message. Please try again.";
+      setStatus("error");
+      setErrorMsg(msg);
+      fireToast(msg);
     } catch {
-      // Network failure → mail client fallback.
       mailtoFallback();
     }
   };
 
   return (
-    <Section id="contact" width="narrative">
-      <SectionHeader
-        index="04"
-        eyebrow="Contact"
-        title="Let's build something."
-        description="Have a project, a role, or a research idea? Send a message — I read every one."
-      />
+    <section
+      id="contact"
+      className="relative z-50 bg-obsidian pt-24 pb-20 text-ink-light sm:pt-32 sm:pb-24"
+    >
+      <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-14">
+        <div className="max-w-3xl">
+          <h2 className="mt-3 font-heading text-4xl leading-[0.98] font-extrabold tracking-tight text-ink-light sm:text-6xl">
+            Get in touch
+          </h2>
+          <p className="mt-4 max-w-xl text-base leading-relaxed text-ink-light-muted sm:text-lg">
+            I’m open to freelance projects, engineering roles and research
+            collaborations.
+          </p>
+        </div>
 
-      <motion.div
-        variants={container}
-        initial="hidden"
-        whileInView="show"
-        viewport={{ once: true, margin: "-80px" }}
-        className="mt-12 grid gap-6 lg:grid-cols-2"
-      >
-        {/* LEFT — form */}
-        <motion.form
-          variants={rise}
-          onSubmit={handleSubmit}
-          className="relative overflow-hidden rounded-lg border border-white/10 bg-carbon/60 p-6 transition-colors duration-300 focus-within:border-crimson/30 sm:p-7"
-        >
-          <div className="relative">
-            <h3 className="mb-6 text-xs tracking-tactical text-metal-dim uppercase">
-              Send a message
-            </h3>
-
-            <div className="space-y-5">
-              <Field
-                label="Name"
-                id="name"
-                value={form.name}
-                onChange={(v) => setForm((f) => ({ ...f, name: v }))}
-                placeholder="Your name"
-                required
-              />
-              <Field
-                label="Email"
-                id="email"
-                type="email"
-                value={form.email}
-                onChange={(v) => setForm((f) => ({ ...f, email: v }))}
-                placeholder="you@domain.com"
-                required
-              />
-              <div>
-                <label
-                  htmlFor="message"
-                  className="mb-2 block text-[11px] tracking-wide text-metal-dim"
+        <div className="mt-14 grid gap-10 lg:grid-cols-12 lg:gap-14">
+          {/* Left: direct channels */}
+          <div className="flex flex-col justify-between gap-8 lg:col-span-5">
+            <div className="space-y-6">
+              <div className="border-t border-rule-dark pt-6">
+                <p className="text-xs font-semibold text-ink-light-muted">
+                  Direct email
+                </p>
+                <a
+                  href={`mailto:${PROFILE.email}`}
+                  className="mt-2 block font-heading text-lg font-bold break-all text-ink-light hover:underline"
                 >
-                  Message
-                </label>
-                <textarea
-                  id="message"
-                  required
-                  rows={5}
-                  value={form.message}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, message: e.target.value }))
-                  }
-                  placeholder="What are we building?"
-                  className="w-full resize-none rounded-md border border-white/10 bg-black/40 px-3.5 py-3 text-sm text-bright placeholder:text-metal-dim/70 transition-colors duration-300 focus:border-crimson/60 focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <motion.button
-              type="submit"
-              disabled={status === "sending"}
-              whileTap={{ scale: 0.98 }}
-              className="group mt-6 inline-flex w-full items-center justify-center gap-2 rounded-md bg-crimson px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-crimson-red disabled:opacity-70"
-            >
-              {status === "sending" ? (
-                <>
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                  Sending…
-                </>
-              ) : status === "sent" ? (
-                <>
-                  <Check className="h-4 w-4" />
-                  Sent
-                </>
-              ) : (
-                <>
-                  <Send className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                  Send message
-                </>
-              )}
-            </motion.button>
-          </div>
-        </motion.form>
-
-        {/* RIGHT — direct contact + socials */}
-        <motion.div variants={container} className="flex flex-col gap-6">
-          {/* direct card */}
-          <motion.div
-            variants={rise}
-            className="relative overflow-hidden rounded-lg border border-crimson/20 bg-carbon/70 p-6 sm:p-7"
-          >
-            <div className="relative">
-              <h3 className="text-xs tracking-tactical text-metal-dim uppercase">
-                Email
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-metal-grey">
-                Fastest response is over email. Copy the address or use the
-                form on the left.
-              </p>
-
-              {/* copy widget */}
-              <div className="mt-5 flex items-center justify-between gap-3 rounded-md border border-white/10 bg-black/40 px-3.5 py-3">
-                <span className="truncate font-mono text-sm text-bright">
                   {PROFILE.email}
-                </span>
+                </a>
                 <button
                   type="button"
                   onClick={handleCopy}
-                  aria-label="Copy email address"
-                  className={cn(
-                    "inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px] transition-colors",
-                    copied
-                      ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-300"
-                      : "border-crimson/30 bg-crimson/5 text-crimson hover:bg-crimson/15",
-                  )}
+                  className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-rule-dark-strong bg-obsidian px-4 py-2 text-sm font-semibold text-ink-light transition-colors hover:border-crimson hover:text-crimson"
                 >
                   {copied ? (
                     <>
-                      <Check className="h-3.5 w-3.5" /> Copied
+                      <Check
+                        className="h-4 w-4 text-crimson"
+                        aria-hidden="true"
+                      />
+                      <span>Copied</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="h-3.5 w-3.5" /> Copy
+                      <Copy className="h-4 w-4" aria-hidden="true" />
+                      <span>Copy email</span>
                     </>
                   )}
                 </button>
               </div>
 
-              <p className="mt-4 inline-flex items-center gap-1.5 text-[11px] text-metal-dim">
-                <MapPin className="h-3.5 w-3.5 text-crimson/70" />
-                {PROFILE.location}
-              </p>
+              <div className="flex items-center gap-3 px-1 text-sm text-ink-light-muted">
+                <MapPin
+                  className="h-4 w-4 shrink-0 text-crimson"
+                  aria-hidden="true"
+                />
+                <span>{PROFILE.location}</span>
+              </div>
             </div>
-          </motion.div>
 
-          {/* socials */}
-          <motion.div variants={container} className="grid gap-3">
-            {SOCIALS.map((s) => {
-              const Icon = SOCIAL_ICON[s.icon];
-              return (
-                <motion.a
-                  key={s.label}
-                  variants={rise}
-                  href={s.href}
-                  target={s.icon === "mail" ? undefined : "_blank"}
-                  rel="noopener noreferrer"
-                  className="group flex items-center justify-between rounded-md border border-white/10 bg-carbon/50 px-4 py-3.5 transition-colors duration-300 hover:border-crimson/40 hover:bg-carbon"
+            <div className="border-t border-rule-dark pt-6">
+              <p className="mb-3 text-xs font-semibold text-ink-light-muted">
+                Elsewhere
+              </p>
+              <div className="space-y-2">
+                {SOCIALS.filter((social) => social.icon !== "mail").map(
+                  (social) => {
+                    const Icon = SOCIAL_ICON[social.icon];
+                    const isExternal = social.href.startsWith("http");
+                    return (
+                      <a
+                        key={social.label}
+                        href={social.href}
+                        target={isExternal ? "_blank" : undefined}
+                        rel={isExternal ? "noopener noreferrer" : undefined}
+                        className="flex min-h-12 items-center justify-between gap-4 border-b border-rule-dark py-3 text-sm transition-colors hover:border-rule-dark-strong hover:bg-obsidian-surface"
+                      >
+                        <span className="inline-flex items-center gap-3 font-semibold text-ink-light">
+                          <Icon
+                            className="h-4 w-4 text-crimson"
+                            aria-hidden="true"
+                          />
+                          <span>{social.label}</span>
+                        </span>
+                        <span className="truncate text-ink-light-muted">
+                          {social.handle}
+                        </span>
+                      </a>
+                    );
+                  },
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Right: working Resend form */}
+          <form
+            onSubmit={handleSubmit}
+            className="border-t border-rule-dark pt-6 lg:col-span-7"
+          >
+            <h3 className="font-heading text-xl font-bold text-ink-light">
+              Send a message
+            </h3>
+
+            <div className="mt-6 space-y-5">
+              <div>
+                <label
+                  htmlFor="contact-name"
+                  className="mb-2 block text-sm font-medium text-ink-light"
                 >
-                  <span className="flex items-center gap-3">
-                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-white/10 bg-black/40 text-metal-grey transition-colors duration-300 group-hover:border-crimson/40 group-hover:text-crimson">
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <span>
-                      <span className="block text-[10px] tracking-widest text-metal-dim uppercase">
-                        {s.label}
-                      </span>
-                      <span className="block text-sm text-bright">
-                        {s.handle}
-                      </span>
-                    </span>
-                  </span>
-                  <span className="text-metal-dim transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-crimson">
-                    ↗
-                  </span>
-                </motion.a>
-              );
-            })}
-          </motion.div>
-        </motion.div>
-      </motion.div>
+                  Name
+                </label>
+                <input
+                  id="contact-name"
+                  type="text"
+                  required
+                  value={form.name}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, name: e.target.value }))
+                  }
+                  placeholder="Your name"
+                  className="h-12 w-full rounded-md border border-rule-dark-strong bg-obsidian px-4 text-sm text-ink-light placeholder:text-ink-light-muted/65 transition-colors focus:border-crimson focus:outline-none"
+                />
+              </div>
 
-      {/* toast */}
+              <div>
+                <label
+                  htmlFor="contact-email"
+                  className="mb-2 block text-sm font-medium text-ink-light"
+                >
+                  Email
+                </label>
+                <input
+                  id="contact-email"
+                  type="email"
+                  required
+                  value={form.email}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, email: e.target.value }))
+                  }
+                  placeholder="you@example.com"
+                  className="h-12 w-full rounded-md border border-rule-dark-strong bg-obsidian px-4 text-sm text-ink-light placeholder:text-ink-light-muted/65 transition-colors focus:border-crimson focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="contact-message"
+                  className="mb-2 block text-sm font-medium text-ink-light"
+                >
+                  Message
+                </label>
+                <textarea
+                  id="contact-message"
+                  rows={5}
+                  required
+                  value={form.message}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, message: e.target.value }))
+                  }
+                  placeholder="Tell me about the project, role, or timeline."
+                  className="w-full resize-y rounded-md border border-rule-dark-strong bg-obsidian p-4 text-sm text-ink-light placeholder:text-ink-light-muted/65 transition-colors focus:border-crimson focus:outline-none"
+                />
+              </div>
+
+              {status === "error" && errorMsg && (
+                <p
+                  role="alert"
+                  className="text-sm font-medium text-crimson-bright"
+                >
+                  {errorMsg}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={status === "sending"}
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-crimson-light px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-crimson-hover disabled:opacity-60 sm:w-auto"
+              >
+                {status === "sending" && <span>Sending...</span>}
+                {status === "sent" && (
+                  <>
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                    <span>Message sent</span>
+                  </>
+                )}
+                {(status === "idle" || status === "error") && (
+                  <>
+                    <Send className="h-4 w-4" aria-hidden="true" />
+                    <span>Send message</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
       <AnimatePresence>
         {toast && (
           <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.98 }}
-            transition={{ duration: 0.25, ease: EASE }}
-            className="fixed bottom-6 left-1/2 z-[120] -translate-x-1/2 sm:left-auto sm:right-6 sm:translate-x-0"
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 16 }}
+            className="fixed right-6 bottom-6 z-50 rounded-full border border-rule-dark-strong bg-obsidian-elevated px-5 py-3 text-sm font-medium text-ink-light shadow-2xl"
           >
-            <div className="flex items-center gap-2.5 rounded-md border border-crimson/30 bg-carbon px-4 py-3 text-xs text-bright">
-              <Check className="h-3.5 w-3.5 text-emerald-300" />
-              {toast}
-            </div>
+            {toast}
           </motion.div>
         )}
       </AnimatePresence>
-    </Section>
-  );
-}
-
-function Field({
-  label,
-  id,
-  value,
-  onChange,
-  placeholder,
-  type = "text",
-  required,
-}: {
-  label: string;
-  id: string;
-  value: string;
-  onChange: (v: string) => void;
-  placeholder?: string;
-  type?: string;
-  required?: boolean;
-}) {
-  return (
-    <div>
-      <label
-        htmlFor={id}
-        className="mb-2 block text-[11px] tracking-wide text-metal-dim"
-      >
-        {label}
-      </label>
-      <input
-        id={id}
-        type={type}
-        required={required}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        className="w-full rounded-md border border-white/10 bg-black/40 px-3.5 py-3 text-sm text-bright placeholder:text-metal-dim/70 transition-colors duration-300 focus:border-crimson/60 focus:outline-none"
-      />
-    </div>
+    </section>
   );
 }

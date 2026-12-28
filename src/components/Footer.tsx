@@ -4,67 +4,62 @@ export function Footer() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="relative border-t border-rule bg-void">
-      <div className="mx-auto max-w-7xl px-6 py-12 md:px-12 lg:px-20">
+    <footer className="relative z-50 border-t border-rule-dark bg-obsidian text-ink-light">
+      <div className="mx-auto max-w-7xl px-6 py-12 sm:px-8 lg:px-14">
         <div className="flex flex-col gap-10 md:flex-row md:items-start md:justify-between">
-          {/* brand */}
           <div className="max-w-sm">
             <div className="flex items-center gap-2.5">
-              <span className="h-2.5 w-2.5 bg-crimson" />
-              <span className="font-display text-sm font-bold text-bright">
+              <span
+                className="h-2.5 w-2.5 rounded-xs bg-crimson"
+                aria-hidden="true"
+              />
+              <span className="font-heading text-sm font-bold text-ink-light">
                 {PROFILE.name}
               </span>
             </div>
-            <p className="mt-3 text-sm leading-relaxed text-metal-grey">
-              Full-stack engineer & ML researcher. Building fast, shipping clean.
+            <p className="mt-3 text-sm leading-relaxed text-ink-light-muted">
+              Full-stack engineer and applied ML researcher. Building real-time
+              platforms and clean web systems.
             </p>
           </div>
 
-          {/* nav */}
-          <nav className="flex flex-col gap-2 font-mono text-xs">
-            <span className="mb-1 tracking-tactical text-metal-dim uppercase">
-              Index
+          <nav aria-label="Footer navigation" className="flex flex-col gap-2">
+            <span className="mb-1 text-xs font-semibold text-ink-light-muted">
+              Sections
             </span>
-            {NAV_LINKS.map((l) => (
+            {NAV_LINKS.map((link) => (
               <a
-                key={l.href}
-                href={l.href}
-                className="text-metal-grey transition-colors hover:text-crimson"
+                key={link.href}
+                href={link.href}
+                className="text-sm text-ink-light-muted transition-colors hover:text-ink-light"
               >
-                {l.label}
+                {link.label}
               </a>
             ))}
           </nav>
 
-          {/* location + meta */}
-          <div className="font-mono text-xs">
-            <span className="mb-3 block tracking-tactical text-metal-dim uppercase">
-              Meta
-            </span>
-            <div className="space-y-2 text-metal-grey">
-              <p>
-                Based in{" "}
-                <span className="text-bright">{PROFILE.location}</span>
-              </p>
-              <p className="text-metal-dim">
-                Available for{" "}
-                <span className="text-metal-grey">
-                  freelance, contract, and full-time roles
-                </span>
-              </p>
-            </div>
+          <div className="space-y-2 text-sm text-ink-light-muted">
+            <p className="text-xs font-semibold">Availability</p>
+            <p>
+              Based in{" "}
+              <span className="font-medium text-ink-light">
+                {PROFILE.location}
+              </span>
+            </p>
+            <p>Open for freelance, contract, and engineering roles.</p>
           </div>
         </div>
 
-        {/* bottom bar */}
-        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-rule pt-6 font-mono text-[11px] text-metal-dim sm:flex-row sm:items-center">
-          <p>
-            © {year} {PROFILE.name}. All rights reserved.
-          </p>
-          <p>
-            Built with{" "}
-            <span className="text-metal-grey">Next.js · Tailwind v4</span>
-          </p>
+        <div className="mt-10 flex flex-col gap-2 border-t border-rule-dark pt-6 text-xs text-ink-light-muted sm:flex-row sm:items-center sm:justify-between">
+          <span>
+            &copy; {year} {PROFILE.name}. All rights reserved.
+          </span>
+          <a
+            href="#top"
+            className="font-medium text-ink-light-muted transition-colors hover:text-ink-light"
+          >
+            Back to top
+          </a>
         </div>
       </div>
     </footer>

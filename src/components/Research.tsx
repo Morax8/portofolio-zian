@@ -1,107 +1,143 @@
-"use client";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
+import {
+  FEATURED_RESEARCH as featured,
+  RESEARCH,
+  type ResearchItem,
+} from "@/lib/data";
 
-import { motion, type Variants } from "framer-motion";
-import { Brain, FlaskConical, type LucideIcon } from "lucide-react";
-import { RESEARCH } from "@/lib/data";
-import { Section } from "./ui/Section";
-import { Tag } from "./ui/Tag";
+function Study({
+  item,
+  highlight = false,
+}: {
+  item: ResearchItem;
+  highlight?: boolean;
+}) {
+  const muted = highlight ? "text-ink-light-muted" : "text-ink-dark-muted";
+  const accent = highlight ? "text-crimson-bright" : "text-crimson-light";
 
-const ICONS: LucideIcon[] = [FlaskConical, Brain];
-const EASE = [0.22, 1, 0.36, 1] as const;
+  return (
+    <div className={highlight ? "min-w-0" : "contents"}>
+      <p className={`text-sm font-semibold ${accent}`}>
+        {highlight && "Featured research · "}
+        {item.field}
+      </p>
+      <h3
+        className={`mt-2 font-heading font-bold tracking-tight text-balance ${highlight ? "text-4xl sm:text-5xl" : "text-2xl sm:text-3xl"}`}
+      >
+        {item.title}
+      </h3>
+      <p className={`mt-2 text-sm ${muted}`}>
+        Unpublished · Team of {item.teamSize}
+      </p>
+      <p className="mt-5 max-w-xl leading-relaxed">{item.summary}</p>
+      <p className={`mt-4 text-sm ${muted}`}>{item.tags.join(" · ")}</p>
+      <div className="relative mt-3">
+        {item.repoUrl && (
+          <a
+            href={item.repoUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`absolute top-0 right-0 inline-flex min-h-11 items-center gap-1 rounded-sm text-sm font-semibold hover:underline ${accent}`}
+          >
+            GitHub<span className="sr-only"> repository for {item.title}</span>
+            <ArrowUpRight aria-hidden="true" size={16} />
+          </a>
+        )}
+        <details className="group">
+          <summary
+            className={`inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-sm text-sm font-semibold hover:underline [&::-webkit-details-marker]:hidden ${accent}`}
+          >
+            <span className="group-open:hidden">View research</span>
+            <span className="hidden group-open:inline">Hide details</span>
+            <span className="sr-only"> for {item.title}</span>
+            <ChevronDown
+              aria-hidden="true"
+              size={16}
+              className="transition-transform group-open:rotate-180"
+            />
+          </summary>
+          <div className="max-w-xl space-y-3 pt-1 text-[15px] leading-relaxed">
+            <p>{item.method}</p>
+            <p>{item.outcome}</p>
+          </div>
+        </details>
+      </div>
+    </div>
+  );
+}
 
-const container: Variants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.14, delayChildren: 0.08 } },
-};
-
-const rise: Variants = {
-  hidden: { opacity: 0, y: 22 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.55, ease: EASE } },
-};
-
-const line: Variants = {
-  hidden: { scaleX: 0 },
-  show: { scaleX: 1, transition: { duration: 0.6, ease: EASE } },
-};
+function ValidationResults() {
+  return (
+    <figure className="border-t border-rule-dark-strong pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-10">
+      <figcaption>
+        <span className="block font-heading text-5xl font-bold tracking-tight sm:text-6xl">
+          {featured.accuracy}
+        </span>
+        <span className="text-sm text-ink-light-muted">
+          Validation accuracy across {featured.images} images
+        </span>
+      </figcaption>
+      <p className="mt-6 mb-4 text-sm font-semibold">
+        F1 scores for the five largest validation classes
+      </p>
+      <ul className="space-y-3 text-sm">
+        {featured.scores.map(({ label, f1 }) => (
+          <li
+            key={label}
+            className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[1fr_1fr_auto]"
+          >
+            <span>{label}</span>
+            <span
+              aria-hidden="true"
+              className="col-span-2 row-start-2 h-1.5 overflow-hidden rounded-full bg-obsidian-elevated sm:col-span-1 sm:col-start-2 sm:row-start-1"
+            >
+              <span
+                className="block h-full rounded-full bg-crimson-bright"
+                style={{ width: `${f1 * 100}%` }}
+              />
+            </span>
+            <span className="font-mono text-xs tabular-nums">
+              {f1.toFixed(2)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </figure>
+  );
+}
 
 export function Research() {
   return (
-    <Section width="grid" className="py-8 md:py-12">
-      <motion.div
-        variants={container}
-        initial="hidden"
-        whileInView="show"
-        viewport={{ once: true, margin: "-80px" }}
-        className="group/box relative overflow-hidden rounded-lg border border-crimson/25 bg-carbon/60 p-6 sm:p-8 md:p-10"
-      >
-        {/* header */}
-        <motion.div
-          variants={rise}
-          className="relative z-10 flex items-center gap-3 text-xs"
+    <section
+      id="research"
+      aria-labelledby="research-heading"
+      className="relative z-40 border-t border-rule-light bg-stone pt-24 pb-28 text-ink-dark sm:py-32"
+    >
+      <div className="mx-auto max-w-7xl px-6 sm:px-8 lg:px-14">
+        <p className="text-sm font-semibold text-crimson-light">
+          Academic work at UMN
+        </p>
+        <h2
+          id="research-heading"
+          className="mt-3 font-heading text-[clamp(1.75rem,8.6vw,2.5rem)] leading-none font-extrabold tracking-tight sm:text-6xl"
         >
-          <motion.span
-            variants={line}
-            style={{ transformOrigin: "left" }}
-            className="h-px w-8 bg-crimson/40"
-          />
-          <span className="tracking-tactical text-metal-dim uppercase">
-            Research & lab work
-          </span>
-        </motion.div>
-
-        {/* items */}
-        <div className="relative z-10 mt-8 grid gap-8 md:grid-cols-2 md:gap-10">
-          {RESEARCH.map((item, i) => {
-            const Icon = ICONS[i % ICONS.length];
-            return (
-              <motion.div
-                key={item.index}
-                variants={rise}
-                className="group relative flex flex-col transition-colors duration-300 md:border-l md:border-white/10 md:pl-8 md:hover:border-crimson/30 md:first:border-l-0 md:first:pl-0"
-              >
-                {/* hover wash */}
-                <span className="pointer-events-none absolute -inset-3 rounded-lg bg-crimson/4 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-
-                <div className="relative flex items-center gap-3">
-                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-md border border-crimson/30 bg-crimson/5 text-crimson transition-colors duration-300 group-hover:border-crimson group-hover:bg-crimson/15">
-                    <Icon className="h-5 w-5" strokeWidth={1.75} />
-                  </span>
-
-                  <div>
-                    <p className="font-mono text-[10px] tracking-widest text-metal-dim">
-                      {item.index} · {item.org}
-                    </p>
-                    <h3 className="font-display text-lg font-bold text-bright transition-colors duration-300 group-hover:text-crimson">
-                      {item.title}
-                    </h3>
-                  </div>
-                </div>
-
-                <p className="relative mt-4 text-sm leading-relaxed text-metal-grey">
-                  {item.body}
-                </p>
-
-                <motion.div
-                  className="relative mt-5 flex flex-wrap gap-1.5"
-                  initial="hidden"
-                  whileInView="show"
-                  viewport={{ once: true }}
-                  variants={{
-                    hidden: {},
-                    show: { transition: { staggerChildren: 0.05, delayChildren: 0.2 } },
-                  }}
-                >
-                  {item.tags.map((t) => (
-                    <motion.span key={t} variants={rise}>
-                      <Tag variant="crimson">{t}</Tag>
-                    </motion.span>
-                  ))}
-                </motion.div>
-              </motion.div>
-            );
-          })}
+          Selected Research
+        </h2>
+        <article className="mt-9 grid items-start gap-7 rounded-2xl bg-obsidian p-5 text-ink-light sm:p-9 lg:grid-cols-2 lg:gap-10 lg:p-12">
+          <Study item={featured} highlight />
+          <ValidationResults />
+        </article>
+        <div className="mt-10 grid gap-8 lg:grid-cols-3 lg:gap-y-0">
+          {RESEARCH.map((item) => (
+            <article
+              key={item.title}
+              className="border-t border-rule-light-strong pt-6 lg:row-span-6 lg:grid lg:grid-rows-subgrid lg:items-start"
+            >
+              <Study item={item} />
+            </article>
+          ))}
         </div>
-      </motion.div>
-    </Section>
+      </div>
+    </section>
   );
 }

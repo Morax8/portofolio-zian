@@ -1,111 +1,202 @@
-import Image from "next/image";
-import { ArrowUpRight } from "lucide-react";
-import { PROFILE, STATS } from "@/lib/data";
-import { Reveal } from "./ui/Reveal";
+"use client";
 
-/**
- * Swiss-grid hero. Stays a Server Component — <Reveal> is the only client
- * boundary, and it wraps server-rendered children rather than pulling this
- * tree client-side.
- */
+import { useEffect, useRef } from "react";
+import Image from "next/image";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { PROFILE } from "@/lib/data";
+
+gsap.registerPlugin(ScrollTrigger);
+
 export function Hero() {
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const root = sectionRef.current;
+    if (!root) return;
+
+    const mm = gsap.matchMedia();
+
+    mm.add(
+      {
+        motion: "(prefers-reduced-motion: no-preference)",
+        desktop: "(min-width: 64rem)",
+      },
+      ({ conditions }) => {
+        if (!conditions?.motion) return;
+        const ctx = gsap.context(() => {
+          gsap.from("[data-hero-letter]", {
+            yPercent: 32,
+            duration: 0.75,
+            ease: "power4.out",
+            stagger: 0.03,
+          });
+
+          gsap.from("[data-hero-portrait]", {
+            y: 28,
+            duration: 0.85,
+            ease: "power3.out",
+          });
+
+          gsap.from("[data-hero-chip]", {
+            y: 22,
+            opacity: 0,
+            duration: 0.65,
+            ease: "power3.out",
+            stagger: 0.1,
+            delay: 0.25,
+          });
+
+          if (conditions.desktop) {
+            ScrollTrigger.create({
+              trigger: root,
+              start: "top top",
+              end: "bottom top",
+              pin: true,
+              pinSpacing: false,
+            });
+          }
+
+          const scrubTl = gsap.timeline({
+            scrollTrigger: {
+              trigger: root,
+              start: "top top",
+              end: "bottom top",
+              scrub: true,
+            },
+          });
+
+          scrubTl
+            .to("[data-hero-line-1]", { xPercent: -18, ease: "none" }, 0)
+            .to("[data-hero-line-2]", { xPercent: 18, ease: "none" }, 0)
+            .to(
+              "[data-hero-portrait]",
+              {
+                scale: 0.9,
+                yPercent: 5,
+                transformOrigin: "50% 100%",
+                ease: "none",
+              },
+              0,
+            )
+            .to("[data-hero-chip='1']", { y: -54, ease: "none" }, 0)
+            .to("[data-hero-chip='2']", { y: -90, ease: "none" }, 0);
+        }, root);
+
+        return () => ctx.revert();
+      },
+    );
+
+    return () => mm.revert();
+  }, []);
+
   return (
-    <section id="top" className="border-b border-rule">
-      <div className="mx-auto w-full max-w-7xl px-6 pt-24 md:px-12 md:pt-28 lg:px-20">
-        {/* masthead rule — real metadata, not telemetry */}
-        <div className="flex items-baseline justify-between border-b border-rule pb-4 font-mono text-[11px] tracking-tactical text-metal-dim uppercase">
-          <span>Portfolio — Vol. 2026</span>
-          <span>{PROFILE.location}</span>
+    <section
+      id="top"
+      ref={sectionRef}
+      className="relative z-10 flex flex-col overflow-hidden bg-obsidian pt-20 sm:pt-24 lg:min-h-[max(100svh,42rem)] text-ink-light"
+    >
+      {/* Layered architectural display name behind the portrait */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none relative z-10 flex flex-col items-center gap-[0.035em] text-[min(31vw,15svh,11rem)] select-none lg:absolute lg:inset-x-0 lg:top-24 lg:bottom-48 lg:justify-center lg:text-[min(21vw,calc(57svh_-_10.25rem),19rem)]"
+      >
+        <div
+          data-hero-line-1
+          className="overflow-hidden font-hero-display leading-[0.85] font-black tracking-tight whitespace-nowrap text-ink-light uppercase"
+        >
+          {PROFILE.firstName.split("").map((ch, idx) => (
+            <span key={idx} data-hero-letter className="inline-block">
+              {ch}
+            </span>
+          ))}
+        </div>
+        <div
+          data-hero-line-2
+          className="hero-stroke overflow-hidden font-hero-display leading-[0.85] font-black tracking-tight whitespace-nowrap uppercase"
+        >
+          {PROFILE.lastName.split("").map((ch, idx) => (
+            <span key={idx} data-hero-letter className="inline-block">
+              {ch}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* Screen-reader / semantic H1 */}
+      <h1 className="sr-only">
+        {PROFILE.name}: {PROFILE.headline}
+      </h1>
+
+      {/* Main visual stage: portrait + flanking desktop blocks */}
+      <div className="relative z-20 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-end px-6 pb-14 sm:px-8 lg:px-14 lg:pb-16">
+        {/* Desktop floating role chips (kept well clear of face) */}
+        <div
+          data-hero-chip="1"
+          className="pointer-events-none absolute top-[20%] left-6 xl:left-10 hidden max-w-[220px] text-left lg:block"
+        >
+          <p className="font-heading text-sm font-bold text-ink-light">
+            {PROFILE.pastRole}
+          </p>
+          <p className="mt-0.5 text-xs text-ink-light-muted">HMIF XVI UMN</p>
         </div>
 
-        <div className="grid grid-cols-1 gap-x-8 gap-y-14 pt-14 lg:grid-cols-12 lg:pt-20">
-          {/* ── statement, cols 1–7 ── */}
-          <div className="lg:col-span-7">
-            <Reveal as="div">
-              <h1 className="font-display text-[clamp(3.25rem,11vw,8.5rem)] leading-[0.85] font-bold tracking-display text-bright">
-                ADITYA
-                <br />
-                <span className="text-crimson">ZIANUR</span>
-              </h1>
-            </Reveal>
+        <div
+          data-hero-chip="2"
+          className="pointer-events-none absolute top-[26%] right-6 xl:right-10 hidden max-w-[230px] text-right lg:block"
+        >
+          <p className="font-heading text-sm font-bold text-ink-light">
+            Website Coordinator
+          </p>
+          <p className="mt-0.5 text-xs text-ink-light-muted">
+            PPIF &amp; FUSE IGNITE 2026
+          </p>
+        </div>
 
-            <Reveal delay={0.08}>
-              <p className="mt-10 max-w-2xl font-display text-2xl leading-[1.2] font-medium text-bright md:text-3xl">
-                {PROFILE.headline}
-              </p>
-            </Reveal>
+        {/* Center portrait anchored to bottom edge */}
+        <div className="pointer-events-none mx-auto -mt-[min(19vw,8svh,6.5rem)] w-[min(88vw,clamp(14rem,calc(65svh_-_11.25rem),26rem))] lg:absolute lg:inset-x-0 lg:bottom-0 lg:mt-0 lg:w-[min(40vw,60svh,32.5rem)]">
+          <Image
+            data-hero-portrait
+            src={PROFILE.photo}
+            alt="Aditya Zianur wearing the HMIF varsity jacket"
+            width={500}
+            height={500}
+            loading="eager"
+            fetchPriority="high"
+            priority
+            sizes="(max-width: 640px) 88vw, (max-width: 1023px) 416px, 520px"
+            className="h-auto w-full object-contain drop-shadow-[0_18px_40px_rgba(0,0,0,0.55)]"
+          />
+        </div>
 
-            <Reveal delay={0.16}>
-              <p className="mt-6 max-w-[54ch] text-[15px] leading-relaxed text-metal-grey">
-                {PROFILE.lede}
-              </p>
-            </Reveal>
-
-            <Reveal
-              delay={0.24}
-              className="mt-10 flex flex-wrap items-center gap-x-3 gap-y-3"
-            >
-              <a
-                href="#projects"
-                className="group inline-flex items-center gap-2 rounded-md bg-crimson px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-crimson-red"
-              >
-                View work
-                <ArrowUpRight
-                  className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                  strokeWidth={2}
-                />
-              </a>
-              <a
-                href="#contact"
-                className="inline-flex items-center rounded-md border border-rule-strong px-5 py-3 text-sm font-semibold text-bright transition-colors hover:border-bright"
-              >
-                Get in touch
-              </a>
-              <a
-                href={PROFILE.resumeHref}
-                className="ml-1 inline-flex items-center border-b border-rule-strong pb-0.5 font-mono text-xs text-metal-grey transition-colors hover:border-crimson hover:text-crimson"
-              >
-                Résumé (PDF)
-              </a>
-            </Reveal>
+        {/* Bottom flanking info + CTAs */}
+        <div className="relative z-30 flex flex-col items-center gap-5 border-t border-rule-dark bg-obsidian pt-5 text-center lg:flex-row lg:items-end lg:justify-between lg:border-0 lg:bg-transparent lg:pt-0 lg:text-left">
+          <div className="max-w-md lg:max-w-[min(28vw,21rem)]">
+            <p className="font-heading text-base leading-snug font-semibold text-balance text-ink-light sm:text-lg">
+              {PROFILE.headline}
+            </p>
+            <p className="mt-2 text-sm text-balance text-ink-light-muted">
+              <span className="lg:hidden">{PROFILE.pastRole} at HMIF XVI UMN</span>
+              <span className="hidden sm:inline lg:hidden"> · </span>
+              <span className="block sm:inline">{PROFILE.location}</span>
+            </p>
           </div>
 
-          {/* ── portrait, cols 9–12 ── */}
-          <Reveal
-            as="figure"
-            delay={0.12}
-            className="lg:col-span-4 lg:col-start-9"
-          >
-            <div className="relative aspect-4/5 w-full overflow-hidden border border-rule bg-carbon">
-              <Image
-                src={PROFILE.photo}
-                alt="Aditya Zianur"
-                fill
-                loading="eager"
-                fetchPriority="high"
-                sizes="(max-width: 1024px) 100vw, 33vw"
-                className="object-cover object-center"
-              />
-            </div>
-            <figcaption className="mt-3 border-t border-rule pt-3 font-mono text-[11px] tracking-tactical text-metal-dim uppercase">
-              {PROFILE.currentPost}
-            </figcaption>
-          </Reveal>
+          <div className="flex flex-wrap items-center justify-center gap-3 lg:justify-end">
+            <a
+              href="#projects"
+              className="inline-flex min-h-11 items-center justify-center rounded-full bg-crimson-light px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-crimson-hover"
+            >
+              See the work
+            </a>
+            <a
+              href={PROFILE.resumeHref}
+              className="inline-flex min-h-11 items-center justify-center rounded-full border border-rule-dark-strong bg-obsidian-surface/80 px-5 py-2.5 text-sm font-semibold text-ink-light transition-colors hover:border-ink-light hover:bg-obsidian-elevated"
+            >
+              Résumé (PDF)
+            </a>
+          </div>
         </div>
-
-        {/* ── data row ── */}
-        <dl className="mt-16 grid grid-cols-2 gap-y-8 border-t border-rule py-8 sm:grid-cols-4 sm:gap-8">
-          {STATS.map((stat, i) => (
-            <Reveal key={stat.label} delay={i * 0.06}>
-              <dt className="font-mono text-[11px] tracking-tactical text-metal-dim uppercase">
-                {stat.label}
-              </dt>
-              <dd className="mt-2 font-display text-4xl font-bold tracking-display text-bright">
-                {stat.value}
-              </dd>
-            </Reveal>
-          ))}
-        </dl>
       </div>
     </section>
   );
