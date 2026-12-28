@@ -1,28 +1,55 @@
 import type { Metadata } from "next";
-import { Space_Grotesk, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
+import { PROFILE, SITE_URL, SOCIALS } from "@/lib/data";
 import "./globals.css";
 
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-space-grotesk",
-  subsets: ["latin"],
+const bigShoulders = localFont({
+  src: "./fonts/big-shoulders-latin-900.woff2",
+  variable: "--font-hero-display",
+  weight: "900",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains-mono",
-  subsets: ["latin"],
+const bricolage = localFont({
+  src: "./fonts/bricolage-grotesque-latin.woff2",
+  variable: "--font-heading",
+  weight: "200 800",
   display: "swap",
 });
+
+const hanken = localFont({
+  src: "./fonts/hanken-grotesk-latin.woff2",
+  variable: "--font-sans",
+  weight: "100 900",
+  display: "swap",
+});
+
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono-latin.woff2",
+  variable: "--font-mono",
+  weight: "400 800",
+  display: "swap",
+});
+
+const description =
+  "Aditya Zianur builds full-stack web apps and applied ML systems. He led R&D at HMIF XVI UMN and taught Basic Web Programming labs at UMN.";
+
+const socialImage = {
+  url: "/aditya-zianur-og.png",
+  width: 1200,
+  height: 630,
+  alt: "Aditya Zianur, full-stack engineer and ML researcher",
+};
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://adityazianur.dev"),
+  metadataBase: new URL(SITE_URL),
+  alternates: { canonical: "/" },
   title: {
-    default: "Aditya Zianur // Full-Stack Engineer & ML Researcher",
-    template: "%s // Aditya Zianur",
+    default: "Aditya Zianur | Full-Stack Engineer & ML Researcher",
+    template: "%s | Aditya Zianur",
   },
-  description:
-    "Head of R&D @ HMIF XVI UMN and Lab Supervisor. I build fast, ship clean, and break things on purpose — full-stack web development and applied machine learning.",
+  description,
   keywords: [
     "Aditya Zianur",
     "Full-Stack Developer",
@@ -35,18 +62,34 @@ export const metadata: Metadata = {
   authors: [{ name: "Aditya Zianur" }],
   creator: "Aditya Zianur",
   openGraph: {
+    url: SITE_URL,
     type: "website",
-    title: "Aditya Zianur // Full-Stack Engineer & ML Researcher",
-    description:
-      "Head of R&D @ HMIF XVI UMN and Lab Supervisor. Full-stack web development and applied machine learning.",
+    images: [socialImage],
+    title: "Aditya Zianur | Full-Stack Engineer & ML Researcher",
+    description,
     siteName: "Aditya Zianur",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Aditya Zianur // Full-Stack Engineer & ML Researcher",
-    description:
-      "Head of R&D @ HMIF XVI UMN and Lab Supervisor. Full-stack web development and applied machine learning.",
+    images: [socialImage],
+    title: "Aditya Zianur | Full-Stack Engineer & ML Researcher",
+    description,
   },
+};
+
+const person = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: "Aditya Zianur Rahman Setiadi",
+  alternateName: PROFILE.name,
+  url: SITE_URL,
+  image: new URL(PROFILE.photo, SITE_URL).href,
+  jobTitle: "Full-Stack Engineer",
+  affiliation: {
+    "@type": "CollegeOrUniversity",
+    name: "Universitas Multimedia Nusantara",
+  },
+  sameAs: SOCIALS.filter(({ icon }) => icon !== "mail").map(({ href }) => href),
 };
 
 export default function RootLayout({
@@ -57,9 +100,15 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} h-full scroll-smooth antialiased`}
+      className={`${bigShoulders.variable} ${bricolage.variable} ${hanken.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-void font-sans text-metal-grey selection:bg-crimson selection:text-white">
+      <body className="min-h-full overflow-x-clip bg-obsidian font-sans text-ink-light selection:bg-crimson selection:text-white">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(person).replace(/</g, "\\u003c"),
+          }}
+        />
         {children}
         <Analytics />
       </body>

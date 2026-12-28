@@ -4,28 +4,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
-import { cn } from "@/lib/utils";
 import type { Project } from "@/lib/data";
+import { cn } from "@/lib/utils";
 
 const AUTOPLAY_MS = 4500;
 const SWIPE_PX = 50;
 const EASE = [0.22, 1, 0.36, 1] as const;
-const pad = (n: number) => String(n).padStart(2, "0");
 
-/**
- * Plate for a project inside the detail modal. When `project.screenshots`
- * exist they render as a paginated carousel — one capture at a time with
- * prev/next arrows, dots, keyboard + swipe, and an auto-advancing slideshow
- * that pauses on hover or on demand. Otherwise a typographic plate built
- * from the project's own index stands in.
- */
 export function ProjectShowcase({
   project,
-  order = 1,
   className,
 }: {
   project: Project;
-  order?: number;
   className?: string;
 }) {
   const reduce = useReducedMotion();
@@ -41,7 +31,7 @@ export function ProjectShowcase({
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState(0);
   const [hovering, setHovering] = useState(false);
-  const [userPaused, setUserPaused] = useState(false);
+  const [userPaused, setUserPaused] = useState(true);
   const touchX = useRef<number | null>(null);
 
   const paginate = useCallback(
@@ -60,15 +50,12 @@ export function ProjectShowcase({
 
   const playing = hasShots && showCtrls && !reduce && !userPaused && !hovering;
 
-  // Auto-advance. The timer resets on every navigation / pause because
-  // `index` and `playing` are dependencies.
   useEffect(() => {
     if (!playing) return;
     const t = setTimeout(() => paginate(1), AUTOPLAY_MS);
     return () => clearTimeout(t);
   }, [playing, index, paginate]);
 
-  // Arrow-key navigation while the modal is open.
   useEffect(() => {
     if (!showCtrls) return;
     const onKey = (e: KeyboardEvent) => {
@@ -79,99 +66,50 @@ export function ProjectShowcase({
     return () => window.removeEventListener("keydown", onKey);
   }, [showCtrls, paginate]);
 
-  const slide = reduce ? 0 : 64;
-  const variants = {
-    enter: (d: number) => ({ x: d > 0 ? slide : -slide, opacity: 0 }),
-    center: { x: 0, opacity: 1 },
-    exit: (d: number) => ({ x: d > 0 ? -slide : slide, opacity: 0 }),
-  };
+  if (!hasShots) return null;
 
-  /* ---------- no screenshots: typographic index plate ---------- */
-  if (!hasShots) {
-    return (
-      <figure className={cn("w-full", className)}>
-        <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-md border border-rule bg-carbon">
-          <span
-            aria-hidden
-            className="font-display text-[7rem] leading-none font-bold text-white/6 sm:text-[9rem]"
-          >
-            {pad(order)}
-          </span>
-        </div>
-        <figcaption className="mt-3 flex items-baseline justify-between gap-4 border-t border-rule pt-3 font-mono text-[11px] tracking-tactical text-metal-dim uppercase">
-          <span className="truncate">{project.title}</span>
-          {host && <span className="shrink-0 normal-case">{host}</span>}
-        </figcaption>
-      </figure>
-    );
-  }
-
-  // Container ratio is pinned to the first capture so the stage never
-  // resizes mid-transition (all shots in a project share the same ratio).
   const stage = shots[0];
-  const active = shots[index];
+  const current = shots[index] ?? stage;
+  const slide = reduce ? 0 : 48;
 
-  /* ---------- paginated carousel ---------- */
   return (
     <figure className={cn("w-full", className)}>
-      {showCtrls && (
-        <div className="mb-3 flex items-center justify-between font-mono text-[11px] tracking-tactical text-metal-dim uppercase">
-          <span>Screenshots</span>
-          <span className="flex items-center gap-3">
-            {!reduce && (
-              <button
-                type="button"
-                onClick={() => setUserPaused((p) => !p)}
-                aria-label={playing ? "Pause slideshow" : "Play slideshow"}
-                className="text-metal-dim transition-colors hover:text-crimson"
-              >
-                {playing ? (
-                  <Pause className="h-3.5 w-3.5" />
-                ) : (
-                  <Play className="h-3.5 w-3.5" />
-                )}
-              </button>
-            )}
-            <span className="tabular-nums text-metal-dim/80">
-              {pad(index + 1)} / {pad(count)}
-            </span>
-          </span>
-        </div>
-      )}
-
       <div
-        className="relative overflow-hidden rounded-md border border-rule bg-carbon select-none"
-        style={{ aspectRatio: `${stage.width} / ${stage.height}` }}
         onMouseEnter={() => setHovering(true)}
         onMouseLeave={() => setHovering(false)}
         onTouchStart={(e) => {
-          touchX.current = e.touches[0].clientX;
+          touchX.current = e.touches[0]?.clientX ?? null;
         }}
         onTouchEnd={(e) => {
-          if (touchX.current == null) return;
-          const dx = e.changedTouches[0].clientX - touchX.current;
-          if (Math.abs(dx) > SWIPE_PX) paginate(dx < 0 ? 1 : -1);
+          if (touchX.current === null || !showCtrls) return;
+          const dx =
+            (e.changedTouches[0]?.clientX ?? touchX.current) - touchX.current;
           touchX.current = null;
+          if (Math.abs(dx) >= SWIPE_PX) paginate(dx < 0 ? 1 : -1);
         }}
+        style={
+          stage.height > stage.width
+            ? { height: "min(56svh, 580px)" }
+            : { aspectRatio: `${stage.width} / ${stage.height}` }
+        }
+        className="relative w-full overflow-hidden rounded-xl border border-rule-dark bg-obsidian-surface"
       >
-        <AnimatePresence initial={false} custom={direction}>
+        <AnimatePresence initial={false} custom={direction} mode="popLayout">
           <motion.div
-            key={index}
-            className="absolute inset-0"
+            key={current.src}
             custom={direction}
-            variants={variants}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            transition={{ duration: reduce ? 0 : 0.4, ease: EASE }}
+            initial={{ x: direction > 0 ? slide : -slide, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: direction > 0 ? -slide : slide, opacity: 0 }}
+            transition={{ duration: 0.32, ease: EASE }}
+            className="absolute inset-0"
           >
             <Image
-              src={active.src}
-              alt={`${project.title} screenshot ${index + 1}`}
+              src={current.src}
+              alt={`${project.title} screenshot ${index + 1} of ${count}`}
               fill
-              draggable={false}
-              sizes="(max-width: 768px) 100vw, 700px"
-              className="object-cover"
+              sizes="(max-width: 896px) 100vw, 832px"
+              className="object-contain"
             />
           </motion.div>
         </AnimatePresence>
@@ -182,45 +120,71 @@ export function ProjectShowcase({
               type="button"
               onClick={() => paginate(-1)}
               aria-label="Previous screenshot"
-              className="absolute top-1/2 left-2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md border border-white/10 bg-black/50 text-bright backdrop-blur-sm transition-colors hover:border-crimson/50 hover:text-crimson"
+              className="absolute top-1/2 left-3 z-10 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-rule-dark bg-obsidian/80 text-ink-light backdrop-blur-xs transition-colors hover:bg-obsidian"
             >
-              <ChevronLeft className="h-5 w-5" />
+              <ChevronLeft className="h-5 w-5" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => paginate(1)}
               aria-label="Next screenshot"
-              className="absolute top-1/2 right-2 inline-flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md border border-white/10 bg-black/50 text-bright backdrop-blur-sm transition-colors hover:border-crimson/50 hover:text-crimson"
+              className="absolute top-1/2 right-3 z-10 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-rule-dark bg-obsidian/80 text-ink-light backdrop-blur-xs transition-colors hover:bg-obsidian"
             >
-              <ChevronRight className="h-5 w-5" />
+              <ChevronRight className="h-5 w-5" aria-hidden="true" />
             </button>
           </>
         )}
       </div>
 
-      {showCtrls && (
-        <div className="mt-3 flex items-center justify-center gap-1.5">
-          {shots.map((s, i) => (
-            <button
-              key={s.src}
-              type="button"
-              onClick={() => goTo(i)}
-              aria-label={`Go to screenshot ${i + 1}`}
-              aria-current={i === index}
-              className={cn(
-                "h-1.5 rounded-full transition-all duration-300",
-                i === index
-                  ? "w-6 bg-crimson"
-                  : "w-1.5 bg-white/15 hover:bg-white/30",
-              )}
-            />
-          ))}
+      <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-ink-light-muted">
+        <div className="flex items-center gap-2">
+          <span>
+            {index + 1} / {count}
+          </span>
+          {host && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="truncate">{host}</span>
+            </>
+          )}
         </div>
-      )}
 
-      <figcaption className="mt-3 flex items-baseline justify-between gap-4 border-t border-rule pt-3 font-mono text-[11px] tracking-tactical text-metal-dim uppercase">
-        <span className="truncate">{project.title}</span>
-        {host && <span className="shrink-0 normal-case">{host}</span>}
+        {showCtrls && (
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
+              {shots.map((s, i) => (
+                <button
+                  key={s.src}
+                  type="button"
+                  onClick={() => goTo(i)}
+                  aria-label={`View screenshot ${i + 1}`}
+                  aria-current={i === index ? "true" : undefined}
+                  className={cn(
+                    "h-2 rounded-full transition-all",
+                    i === index
+                      ? "w-6 bg-crimson"
+                      : "w-2 bg-rule-dark-strong hover:bg-ink-light-muted",
+                  )}
+                />
+              ))}
+            </div>
+
+            {!reduce && (
+              <button
+                type="button"
+                onClick={() => setUserPaused((p) => !p)}
+                aria-label={userPaused ? "Resume slideshow" : "Pause slideshow"}
+                className="ml-1 inline-flex h-8 w-8 items-center justify-center rounded-full border border-rule-dark text-ink-light-muted transition-colors hover:border-rule-dark-strong hover:text-ink-light"
+              >
+                {userPaused ? (
+                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+              </button>
+            )}
+          </div>
+        )}
       </figcaption>
     </figure>
   );

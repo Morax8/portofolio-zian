@@ -1,61 +1,51 @@
 @import "tailwindcss";
 
-/* ============================================================
-   SWISS TECH EDITORIAL — DESIGN TOKENS (Tailwind v4 @theme)
-
-   Rules this system follows:
-   1. Structure comes from rules and alignment, never from glow.
-   2. The accent is punctuation. If it appears more than a few
-      times per screen it has stopped meaning anything.
-   3. Monospace marks data — dates, counts, labels. Never mood.
-   4. Motion states an entrance once, then gets out of the way.
-   ============================================================ */
 @theme {
-  /* Surfaces — neutral greys, no blue cast to fight the accent */
-  --color-void: #0a0a0b;
-  --color-carbon: #111113;
-  --color-carbon-2: #161619;
-  --color-carbon-3: #1c1c20;
+  /* Obsidian + Warm Stone + Crimson chapter system */
+  --color-obsidian: #111214;
+  --color-obsidian-surface: #1a1c20;
+  --color-obsidian-elevated: #23262c;
 
-  /* Accent */
-  --color-crimson: #f43f5e;
-  --color-crimson-red: #e11d48;
-  --color-crimson-deep: #9f1239;
+  --color-stone: #f3f1ec;
+  --color-stone-surface: #ffffff;
+  --color-stone-muted: #e6e3da;
 
-  /* Text hierarchy — three steps, clearly separated */
-  --color-bright: #fafafa;
-  --color-metal-grey: #a1a1aa;
-  --color-metal-dim: #71717a;
+  --color-ink-light: #f4f3ee;
+  --color-ink-light-muted: #a4a4ad;
 
-  /* Rules — the load-bearing element of the whole layout */
-  --color-rule: rgba(255, 255, 255, 0.11);
-  --color-rule-strong: rgba(255, 255, 255, 0.22);
+  --color-ink-dark: #141518;
+  --color-ink-dark-muted: #4e515b;
 
-  /* Swiss geometry. Overriding Tailwind's radius scale here flattens
-     every existing rounded-* in the codebase from one place. */
-  --radius-xs: 0px;
-  --radius-sm: 0px;
-  --radius-md: 2px;
-  --radius-lg: 2px;
-  --radius-xl: 2px;
-  --radius-2xl: 3px;
-  --radius-3xl: 3px;
+  --color-crimson: #e63956;
+  --color-crimson-hover: #b31c38;
+  --color-crimson-light: #c82342;
+  --color-crimson-bright: #ff7088;
 
-  /* Fonts */
-  --font-sans: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", monospace;
+  --color-rule-dark: rgba(255, 255, 255, 0.12);
+  --color-rule-dark-strong: rgba(255, 255, 255, 0.24);
+  --color-rule-light: rgba(20, 21, 24, 0.12);
+  --color-rule-light-strong: rgba(20, 21, 24, 0.24);
 
-  /* Motion tokens — kept minimal. Tailwind's transition-* utilities cover
-     the rest; these are reserved for one-off decorations, none currently. */
+  /* Legacy aliases so untouched helper components keep compiling during transition */
+  --color-void: #111214;
+  --color-carbon: #1a1c20;
+  --color-bright: #f4f3ee;
+  --color-metal-grey: #a4a4ad;
+  --color-metal-dim: #8b8b96;
+  --color-rule: rgba(255, 255, 255, 0.12);
+  --color-rule-strong: rgba(255, 255, 255, 0.24);
+
+  /* Typography */
+  --font-hero-display: var(--font-hero-display), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-heading), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, "SFMono-Regular", monospace;
 }
 
-/* ============================================================
-   BASE
-   ============================================================ */
 @layer base {
   * {
-    border-color: var(--color-rule);
+    border-color: var(--color-rule-dark);
   }
 
   html {
@@ -63,15 +53,29 @@
     scrollbar-gutter: stable;
   }
 
-  /* Flat ground. No vignette, no decorative grid — the layout's own
-     rules carry the structure. */
   body {
-    background-color: var(--color-void);
+    background-color: var(--color-obsidian);
+    color: var(--color-ink-light);
+  }
+
+  a[href],
+  button:not(:disabled),
+  summary,
+  select,
+  label[for],
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  input:disabled,
+  textarea:disabled {
+    cursor: not-allowed;
   }
 
   ::selection {
     background: var(--color-crimson);
-    color: #fff;
+    color: #ffffff;
   }
 
   ::-webkit-scrollbar {
@@ -79,19 +83,20 @@
     height: 10px;
   }
   ::-webkit-scrollbar-track {
-    background: var(--color-void);
+    background: var(--color-obsidian);
   }
   ::-webkit-scrollbar-thumb {
-    background: #26262b;
-    border: 3px solid var(--color-void);
+    background: #2c2f36;
+    border: 2px solid var(--color-obsidian);
+    border-radius: 999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #3a3a42;
+    background: #424650;
   }
 
   :focus-visible {
     outline: 2px solid var(--color-crimson);
-    outline-offset: 2px;
+    outline-offset: 3px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -106,26 +111,13 @@
   }
 }
 
-/* ============================================================
-   UTILITIES
-   ============================================================ */
-
-/* Faint dotted ground used inside code panels */
-@utility grid-dots {
-  background-image: radial-gradient(
-    rgba(255, 255, 255, 0.05) 1px,
-    transparent 1px
-  );
-  background-size: 16px 16px;
+.hero-stroke {
+  color: transparent;
+  -webkit-text-stroke: 2px var(--color-crimson);
 }
 
-/* Editorial eyebrow tracking — wide enough to read as a label,
-   narrow enough not to read as a HUD. */
-@utility tracking-tactical {
-  letter-spacing: 0.16em;
-}
-
-/* Display type wants negative tracking as it scales up */
-@utility tracking-display {
-  letter-spacing: -0.035em;
+@media (max-width: 640px) {
+  .hero-stroke {
+    -webkit-text-stroke: 1.5px var(--color-crimson);
+  }
 }
