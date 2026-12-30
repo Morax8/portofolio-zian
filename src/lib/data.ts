@@ -65,6 +65,7 @@ export const SITE_URL = "https://aditya-zianur.vercel.app";
 
 export const PROFILE = {
   name: "Aditya Zianur",
+  fullName: "Aditya Zianur Rahman Setiadi",
   firstName: "ADITYA",
   lastName: "ZIANUR",
   headline:
@@ -85,7 +86,7 @@ export const NAV_LINKS: NavLink[] = [
 ];
 
 export const ABOUT_PARAGRAPHS = [
-  "I’m an Informatics student at Universitas Multimedia Nusantara. I started building websites in 2023, when I made a Laravel CMS so the staff at SMK STRADA could update their school website.",
+  `I’m ${PROFILE.fullName}, an Informatics student at Universitas Multimedia Nusantara (UMN). I started building websites in 2023, when I made a Laravel CMS so the staff at SMK STRADA could update their school website.`,
   "At HMIF, I led a five-person R&D team building registration forms and tools for event organizers. I also taught Basic Web Programming labs at UMN, helping students debug their first React projects.",
   "For a freelance Shopify project, I customized the storefront theme in Liquid, including how the logo appears on mobile and how the store displays journal articles.",
   "My research projects have taken me from reading phishing URLs character by character to classifying skin images with two neural networks.",
