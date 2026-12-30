@@ -125,7 +125,7 @@ export function Hero() {
 
       {/* Screen-reader / semantic H1 */}
       <h1 className="sr-only">
-        {PROFILE.name}: {PROFILE.headline}
+        {PROFILE.fullName} — Full-Stack &amp; Mobile Developer
       </h1>
 
       {/* Main visual stage: portrait + flanking desktop blocks */}

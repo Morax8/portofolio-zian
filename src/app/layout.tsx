@@ -32,26 +32,28 @@ const jetbrainsMono = localFont({
   display: "swap",
 });
 
-const description =
-  "Aditya Zianur builds full-stack web apps and applied ML systems. He led R&D at HMIF XVI UMN and taught Basic Web Programming labs at UMN.";
+const title = `${PROFILE.fullName} | Full-Stack & Mobile Developer`;
+const description = `${PROFILE.fullName} is a full-stack and mobile developer studying Informatics at UMN. Explore his web apps, Android projects and machine learning research.`;
 
 const socialImage = {
   url: "/aditya-zianur-og.png",
   width: 1200,
   height: 630,
-  alt: "Aditya Zianur, full-stack engineer and ML researcher",
+  alt: `${PROFILE.fullName}, full-stack and mobile developer`,
 };
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  verification: { google: "X29CQ1OUsdY2Il9QSk8i8B8s09RFeA60JNWeX288DdQ" },
   alternates: { canonical: "/" },
   title: {
-    default: "Aditya Zianur | Full-Stack Engineer & ML Researcher",
-    template: "%s | Aditya Zianur",
+    default: title,
+    template: `%s | ${PROFILE.fullName}`,
   },
   description,
   keywords: [
-    "Aditya Zianur",
+    PROFILE.fullName,
+    PROFILE.name,
     "Full-Stack Developer",
     "Next.js",
     "Machine Learning",
@@ -59,20 +61,20 @@ export const metadata: Metadata = {
     "Informatika UMN",
     "Software Engineer Portfolio",
   ],
-  authors: [{ name: "Aditya Zianur" }],
-  creator: "Aditya Zianur",
+  authors: [{ name: PROFILE.fullName }],
+  creator: PROFILE.fullName,
   openGraph: {
     url: SITE_URL,
     type: "website",
     images: [socialImage],
-    title: "Aditya Zianur | Full-Stack Engineer & ML Researcher",
+    title,
     description,
-    siteName: "Aditya Zianur",
+    siteName: PROFILE.name,
   },
   twitter: {
     card: "summary_large_image",
     images: [socialImage],
-    title: "Aditya Zianur | Full-Stack Engineer & ML Researcher",
+    title,
     description,
   },
 };
@@ -80,11 +82,11 @@ export const metadata: Metadata = {
 const person = {
   "@context": "https://schema.org",
   "@type": "Person",
-  name: "Aditya Zianur Rahman Setiadi",
+  name: PROFILE.fullName,
   alternateName: PROFILE.name,
   url: SITE_URL,
   image: new URL(PROFILE.photo, SITE_URL).href,
-  jobTitle: "Full-Stack Engineer",
+  jobTitle: "Full-Stack & Mobile Developer",
   affiliation: {
     "@type": "CollegeOrUniversity",
     name: "Universitas Multimedia Nusantara",
