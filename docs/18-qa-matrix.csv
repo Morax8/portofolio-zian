@@ -1,0 +1,16 @@
+id,area,environment,check,result,source
+Q01,Build,local,npm ci + npm run build + npm run lint,PASS,18
+Q02,Responsive,local,320/375/1024/1440 px,PASS,18
+Q03,Projects,preview,375 px - open and close all nine dialogs,PASS,18
+Q04,Projects,production,375 px - open and close all nine dialogs,PASS,18
+Q05,Projects,production,1440 px - FUSE and SIGAP dialogs,PASS,18
+Q06,Research,production,Expand JagaRepo details,PASS,18
+Q07,Links,production,11 external project and research URLs HTTP 200,PASS,18
+Q08,Media,production,Compare resume favicon and OG with local files,PASS,18
+Q09,Contact,production,Empty JSON returns HTTP 400,PASS,18
+Q10,Contact,production,Confirm email delivered to inbox,NOT_RETESTED,18
+Q11,SEO,production,Full name in title and Google verification tag,PASS,20
+Q12,Sitemap,Search Console,Success with one discovered URL,PASS,21
+Q13,Index,Search Console,Live test allows indexing,PASS,21
+Q14,Index,Search Console,Request indexing,QUOTA_EXCEEDED,21
+Q15,Index,Search Console,URL present in index,NOT_INDEXED_AT_INSPECTION,21
